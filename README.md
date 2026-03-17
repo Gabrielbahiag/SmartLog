@@ -1,36 +1,78 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+## SmartLog — Frontend (Login/Cadastro)
 
-## Getting Started
+Frontend em **Next.js (App Router)** com páginas de **Login** e **Cadastro** integradas ao **Supabase Auth**, já com:
 
-First, run the development server:
+- **Rotas**: `/login`, `/cadastro`, `/dashboard` (protegida), `/` (redirect)
+- **Validação**: React Hook Form + Zod
+- **UI base**: Tailwind + componentes em `src/components/ui`
+- **Auth**: Supabase (email/senha) com suporte a refresh via `middleware`
+
+## Requisitos
+- Node.js + npm (ou use o Node portable em `../.tools/node` caso esteja sem permissão de admin)
+
+## Setup
+
+Crie um arquivo `.env.local` (você pode copiar de `.env.example`):
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Preencha:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Rodando
 
-## Learn More
+Instale dependências e suba o server:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm install
+npm run dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Abra `http://localhost:3000`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Estrutura (o que importa para o time)
 
-## Deploy on Vercel
+- **Rotas**
+  - `src/app/(auth)/login/page.tsx`
+  - `src/app/(auth)/cadastro/page.tsx`
+  - `src/app/(app)/dashboard/page.tsx`
+  - `src/app/page.tsx` (redirect baseado na sessão)
+  - `src/middleware.ts` (proteção/redirect)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- **Supabase**
+  - `src/lib/env.ts` (validação das envs)
+  - `src/lib/supabase/client.ts` (browser client)
+  - `src/lib/supabase/server.ts` (server client)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Camada de Auth (contrato interno do frontend)**
+  - `src/features/auth/api.ts` (signIn/signUp/signOut)
+  - `src/features/auth/schemas.ts` (Zod)
+  - `src/features/auth/types.ts`
+
+## Contrato com o “backend de aplicação” (perfis/usuarios)
+
+Mesmo com Supabase Auth, o projeto SmartLog (documentação) modela `perfis`/`usuarios`/`motoristas`.
+
+### Expectativa mínima de dados (Supabase DB)
+
+- `perfis` (ex.: `ADMIN`, `MOTORISTA`)
+- `usuarios`
+  - `id_usuario` (PK)
+  - `auth_user_id` (UUID, único, referencia `auth.users.id`)
+  - `id_perfil` (FK para `perfis`)
+
+### Bootstrap do usuário de aplicação (pós signUp)
+
+Este frontend assume **Opção A (recomendada)**:
+- **Trigger/Function** no Supabase cria automaticamente um registro em `usuarios` quando um `auth.users` é criado, com perfil padrão **MOTORISTA**.
+
+Se o time optar por **Opção B**:
+- Implementar `POST /api/users/bootstrap` e trocar a estratégia em `src/features/auth/api.ts`.
+
+## Observações
+- A rota `/dashboard` é um **stub** proposital, só para validar autenticação e facilitar a evolução para os módulos do SmartLog.
+
